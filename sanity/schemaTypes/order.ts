@@ -1,3 +1,4 @@
+
 export default {
   name: "order",
   title: "Orders",
@@ -9,13 +10,13 @@ export default {
       type: "string",
     },
     {
-  name: "stockDeducted",
-  title: "Stock Deducted",
-  type: "boolean",
-  initialValue: false,
-  readOnly: true,
-},
-  {
+      name: "stockDeducted",
+      title: "Stock Deducted",
+      type: "boolean",
+      initialValue: false,
+      readOnly: true,
+    },
+    {
       name: "status",
       title: "Status",
       type: "string",
@@ -64,9 +65,6 @@ export default {
             { name: "name", title: "Product Name", type: "string" },
             { name: "price", title: "Price", type: "number" },
             { name: "qty", title: "Quantity", type: "number" },
-            { name: "size", title: "Selected Size", type: "string" },
-            { name: "color", title: "Selected Colour", type: "string" },
-            { name: "selectedOptions", title: "Selected Options", type: "array", of: [{ type: "object", fields: [{ name: "label", title: "Option", type: "string" }, { name: "value", title: "Selected Value", type: "string" }] }] },
             { name: "image", title: "Image", type: "image" },
           ],
         },
@@ -88,8 +86,16 @@ export default {
       type: "image",
       options: { hotspot: true },
     },
-    { name: "rejectionReason", title: "Payment Rejection Reason", type: "text" },
-    { name: "proofSubmittedAt", title: "Payment Proof Submitted At", type: "datetime" },
+    {
+      name: "rejectionReason",
+      title: "Payment Rejection Reason",
+      type: "text",
+    },
+    {
+      name: "proofSubmittedAt",
+      title: "Payment Proof Submitted At",
+      type: "datetime",
+    },
     {
       name: "notes",
       title: "Customer Notes",

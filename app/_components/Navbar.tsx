@@ -84,14 +84,15 @@ export default function Navbar() {
 
           {/* Logo */}
           <Link href="/" className="relative z-10 flex items-center shrink-0">
-            <Image
-              src="/logo.jpg"
-              alt="Zeva Collection"
-              width={150}
-              height={55}
-              priority
-              className="w-[125px] md:w-[150px] h-auto object-contain"
-            />
+          <Image
+  src="/logo.jpg"
+  alt="Zeva Collection"
+  width={150}
+  height={55}
+  priority
+  className="w-[125px] md:w-[150px] object-contain"
+  style={{ height: "auto" }}
+/>
           </Link>
 
           {/* Center navigation */}

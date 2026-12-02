@@ -1,6 +1,7 @@
+
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import {
   MdArrowBack,
@@ -10,6 +11,9 @@ import {
   MdCheckCircle,
   MdChangeCircle,
 } from "react-icons/md"
+
+const ACCEPTED_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"]
+const MAX_FILE_SIZE = 5 * 1024 * 1024
 
 export default function ProofUpload({
   loading,
@@ -25,226 +29,165 @@ export default function ProofUpload({
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState("")
 
-  const handleFileChange = (f: File) => {
-    // Validate on client side too
-    const validTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"]
-    if (!validTypes.includes(f.type)) {
-      setError("Please upload a JPG or PNG image")
+  useEffect(() => {
+    if (!file) {
+      setPreview(null)
       return
     }
-    if (f.size > 5 * 1024 * 1024) {
-      setError("File too large. Max 5MB")
-      return
-    }
-    setError("")
-    setFile(f)
-    // Create preview URL
-    const url = URL.createObjectURL(f)
+
+    const url = URL.createObjectURL(file)
     setPreview(url)
+
+    return () => URL.revokeObjectURL(url)
+  }, [file])
+
+  const handleFileChange = (selectedFile?: File) => {
+    if (!selectedFile) return
+
+    if (!ACCEPTED_TYPES.includes(selectedFile.type)) {
+      setError("Please upload a JPG, PNG or WEBP image.")
+      return
+    }
+
+    if (selectedFile.size > MAX_FILE_SIZE) {
+      setError("File too large. Maximum size is 5MB.")
+      return
+    }
+
+    setError("")
+    setFile(selectedFile)
   }
 
   const handleSubmit = async () => {
     if (!file) {
-      setError("Please upload your proof of payment")
+      setError("Please upload your proof of payment.")
       return
     }
+
     setUploading(true)
     setError("")
+
     try {
       await onSubmit(file)
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to place order. Please try again.")
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Failed to place order. Please try again."
+      )
     } finally {
       setUploading(false)
     }
   }
 
+  const busy = loading || uploading
+
+  const fileInput = (onChange: (file?: File) => void) => (
+    <input
+      type="file"
+      accept="image/jpeg,image/jpg,image/png,image/webp"
+      onChange={(e) => {
+        onChange(e.target.files?.[0])
+        e.currentTarget.value = ""
+      }}
+      className="hidden"
+    />
+  )
+
   return (
-    <div
-      className="rounded-2xl p-6 md:p-8"
-      style={{ background: "#111111", border: "1px solid #1e1e1e" }}
-    >
-      <h2 className="text-lg font-bold text-white mb-1 tracking-wide">
+    <div className="rounded-2xl border border-[#1e1e1e] bg-[#111111] p-6 md:p-8">
+      <h2 className="mb-1 text-lg font-bold tracking-wide text-white">
         Upload Payment Proof
       </h2>
-      <p className="text-white/30 text-sm mb-6">
+      <p className="mb-6 text-sm text-white/30">
         Upload a screenshot of your transfer confirmation
       </p>
 
-      {/* Upload area or preview */}
-      {!preview ? (
-        <label className="cursor-pointer block mb-6">
-          <div
-            className="w-full rounded-2xl flex flex-col items-center justify-center gap-3 transition-all"
-            style={{
-              height: 220,
-              border: "2px dashed #1e1e1e",
-              background: "rgba(255,255,255,0.02)",
-            }}
-            onMouseEnter={e => {
-              e.currentTarget.style.borderColor = "rgba(185,165,232,0.4)"
-              e.currentTarget.style.background = "rgba(185,165,232,0.03)"
-            }}
-            onMouseLeave={e => {
-              e.currentTarget.style.borderColor = "#1e1e1e"
-              e.currentTarget.style.background = "rgba(255,255,255,0.02)"
-            }}
-          >
-            <div
-              className="w-14 h-14 rounded-2xl flex items-center justify-center"
-              style={{
-                background: "rgba(255,255,255,0.05)",
-                border: "1px solid #1e1e1e",
-              }}
-            >
+      {!file || !preview ? (
+        <label className="mb-6 block cursor-pointer">
+          <div className="flex h-[220px] w-full flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-[#1e1e1e] bg-white/[0.02] transition-colors hover:border-[#B9A5E8]/40 hover:bg-[#B9A5E8]/[0.03]">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#1e1e1e] bg-white/5">
               <MdImage size={26} className="text-white/20" />
             </div>
-            <div className="text-center px-4">
+
+            <div className="px-4 text-center">
               <p className="text-sm font-semibold text-white/40">
                 Tap to upload payment screenshot
               </p>
-              <p className="text-[11px] text-white/20 mt-1">
+              <p className="mt-1 text-[11px] text-white/20">
                 PNG, JPG, WEBP supported · Max 5MB
               </p>
             </div>
-            <div
-              className="flex items-center gap-2 px-4 py-2 rounded-xl"
-              style={{
-                background: "rgba(185,165,232,0.08)",
-                border: "1px solid rgba(185,165,232,0.2)",
-              }}
-            >
+
+            <div className="flex items-center gap-2 rounded-xl border border-[#B9A5E8]/20 bg-[#B9A5E8]/[0.08] px-4 py-2">
               <MdCloudUpload size={14} className="text-[#B9A5E8]" />
               <span className="text-xs font-semibold text-[#B9A5E8]/70">
                 Browse Files
               </span>
             </div>
           </div>
-          <input
-            type="file"
-            accept="image/jpeg,image/jpg,image/png,image/webp"
-            onChange={e => {
-              const f = e.target.files?.[0]
-              if (f) handleFileChange(f)
-            }}
-            className="hidden"
-          />
+
+          {fileInput(handleFileChange)}
         </label>
       ) : (
         <div className="mb-6">
-          {/* Image preview — full visibility */}
-          <div
-            className="relative w-full rounded-2xl overflow-hidden"
-            style={{
-              border: "1px solid rgba(34,197,94,0.3)",
-              background: "#0a0a0a",
-              minHeight: 280,
-            }}
-          >
-            {/* The actual image — object-contain so full image is visible */}
+          <div className="relative min-h-[280px] overflow-hidden rounded-2xl border border-green-500/30 bg-[#0a0a0a]">
             <img
               src={preview}
               alt="Payment proof"
-              style={{
-                width: "100%",
-                maxHeight: 400,
-                objectFit: "contain",
-                display: "block",
-                padding: "8px",
-              }}
+              className="block max-h-[400px] w-full object-contain p-2"
             />
 
-            {/* Top overlay buttons */}
-            <div
-              className="absolute top-3 right-3 flex gap-2"
-            >
-              {/* Change image */}
-              <label
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg cursor-pointer text-xs font-semibold text-white/70 hover:text-white transition-colors"
-                style={{
-                  background: "rgba(0,0,0,0.7)",
-                  border: "1px solid rgba(255,255,255,0.15)",
-                  backdropFilter: "blur(8px)",
-                }}
-              >
+            <div className="absolute right-3 top-3 flex gap-2">
+              <label className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/15 bg-black/70 px-3 py-1.5 text-xs font-semibold text-white/70 backdrop-blur-md transition-colors hover:text-white">
                 <MdChangeCircle size={13} />
                 Change
-                <input
-                  type="file"
-                  accept="image/jpeg,image/jpg,image/png,image/webp"
-                  onChange={e => {
-                    const f = e.target.files?.[0]
-                    if (f) handleFileChange(f)
-                  }}
-                  className="hidden"
-                />
+                {fileInput(handleFileChange)}
               </label>
 
-              {/* Remove image */}
-              <button
+              <Button
                 type="button"
-                onClick={() => { setFile(null); setPreview(null) }}
-                className="w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer transition-colors"
-                style={{
-                  background: "rgba(0,0,0,0.7)",
-                  border: "1px solid rgba(255,255,255,0.15)",
+                variant="ghost"
+                size="icon"
+                aria-label="Remove image"
+                onClick={() => {
+                  setFile(null)
+                  setError("")
                 }}
+                className="h-7 w-7 rounded-lg border border-white/15 bg-black/70 text-white/70 hover:bg-black hover:text-white"
               >
-                <MdClose size={14} className="text-white/70" />
-              </button>
+                <MdClose size={14} />
+              </Button>
             </div>
 
-            {/* Bottom ready badge */}
-            <div
-              className="absolute bottom-3 left-3 flex items-center gap-1.5 px-3 py-1.5 rounded-full"
-              style={{
-                background: "rgba(34,197,94,0.15)",
-                border: "1px solid rgba(34,197,94,0.3)",
-                backdropFilter: "blur(8px)",
-              }}
-            >
+            <div className="absolute bottom-3 left-3 flex items-center gap-1.5 rounded-full border border-green-500/30 bg-green-500/15 px-3 py-1.5 backdrop-blur-md">
               <MdCheckCircle size={12} className="text-green-400" />
-              <span className="text-green-400 text-[11px] font-semibold">
+              <span className="text-[11px] font-semibold text-green-400">
                 Ready to submit
               </span>
             </div>
           </div>
 
-          {/* File info */}
-          <div className="flex items-center justify-between mt-2 px-1">
-            <p className="text-white/25 text-[11px] truncate max-w-[70%]">
-              {file?.name}
+          <div className="mt-2 flex items-center justify-between px-1">
+            <p className="max-w-[70%] truncate text-[11px] text-white/25">
+              {file.name}
             </p>
-            <p className="text-white/25 text-[11px]">
-              {file ? `${(file.size / 1024 / 1024).toFixed(1)}MB` : ""}
+            <p className="text-[11px] text-white/25">
+              {(file.size / 1024 / 1024).toFixed(1)}MB
             </p>
           </div>
         </div>
       )}
 
-      {/* Error message */}
       {error && (
-        <div
-          className="rounded-xl px-4 py-3 mb-4"
-          style={{
-            background: "rgba(239,68,68,0.08)",
-            border: "1px solid rgba(239,68,68,0.2)",
-          }}
-        >
-          <p className="text-red-400 text-[12px] font-semibold">{error}</p>
+        <div className="mb-4 rounded-xl border border-red-500/20 bg-red-500/[0.08] px-4 py-3">
+          <p className="text-[12px] font-semibold text-red-400">{error}</p>
         </div>
       )}
 
-      {/* Note */}
-      <div
-        className="flex items-start gap-2 p-3 rounded-xl mb-6"
-        style={{
-          background: "rgba(255,255,255,0.03)",
-          border: "1px solid #1e1e1e",
-        }}
-      >
-        <MdImage size={13} className="text-white/25 mt-0.5 flex-shrink-0" />
-        <p className="text-white/30 text-[12px] leading-relaxed">
+      <div className="mb-6 flex items-start gap-2 rounded-xl border border-[#1e1e1e] bg-white/[0.03] p-3">
+        <MdImage size={13} className="mt-0.5 shrink-0 text-white/25" />
+        <p className="text-[12px] leading-relaxed text-white/30">
           Make sure your screenshot clearly shows the{" "}
           <strong className="text-white/50">transaction amount</strong>,{" "}
           <strong className="text-white/50">date</strong> and{" "}
@@ -252,25 +195,27 @@ export default function ProofUpload({
         </p>
       </div>
 
-      {/* Action buttons */}
       <div className="flex gap-3">
         <Button
+          type="button"
           onClick={onBack}
           variant="outline"
-          disabled={loading || uploading}
-          className="flex-1 border-[#1e1e1e] bg-transparent text-white/40 hover:text-white hover:border-white/20 h-12 flex items-center gap-2"
+          disabled={busy}
+          className="h-12 flex-1 gap-2 border-[#1e1e1e] bg-transparent text-white/40 hover:border-white/20 hover:text-white"
         >
           <MdArrowBack size={16} />
           Back
         </Button>
+
         <Button
+          type="button"
           onClick={handleSubmit}
-          disabled={!file || loading || uploading}
-          className="flex-1 h-12 bg-gradient-to-r from-[#B9A5E8] to-[#8063B5] hover:opacity-90 text-white font-bold tracking-wide text-sm border-none shadow-[0_0_30px_rgba(185,165,232,0.35)] disabled:opacity-40 flex items-center gap-2"
+          disabled={!file || busy}
+          className="h-12 flex-1 gap-2 border-none bg-gradient-to-r from-[#B9A5E8] to-[#8063B5] text-sm font-bold tracking-wide text-white shadow-[0_0_30px_rgba(185,165,232,0.35)] hover:opacity-90 disabled:opacity-40"
         >
-          {loading || uploading ? (
+          {busy ? (
             <>
-              <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
               {uploading ? "Uploading..." : "Placing Order..."}
             </>
           ) : (

@@ -91,8 +91,7 @@ export async function POST(
       )
     }
 
-    // Use a deterministic Sanity ID so the same session cannot create
-    // multiple orders, even if the proof request is submitted twice.
+    // Prevent multiple orders from the same checkout session.
     const orderId = `zeva-order-${sessionId}`
 
     const existingOrder = await adminClient.fetch(
@@ -131,15 +130,10 @@ export async function POST(
       )
     }
 
-    // Re-fetch product information and recheck stock and prices.
+    // Validate the stock-only checkout items.
     const requested = items.map((item: any) => ({
       productId: typeof item?.productId === "string" ? item.productId : "",
       qty: Number(item?.qty),
-      size: item?.size,
-      color: item?.color,
-      selectedOptions: Array.isArray(item?.selectedOptions)
-        ? item.selectedOptions
-        : [],
     }))
 
     if (
@@ -217,11 +211,6 @@ export async function POST(
         price: Number(product.price),
         qty: item.qty,
         image: product.image,
-        ...(item.size !== undefined ? { size: item.size } : {}),
-        ...(item.color !== undefined ? { color: item.color } : {}),
-        ...(item.selectedOptions.length
-          ? { selectedOptions: item.selectedOptions }
-          : {}),
       }
     })
 
@@ -257,6 +246,7 @@ export async function POST(
       _type: "order",
       orderNumber,
       status: "pending",
+      stockDeducted: false,
       customer: {
         name: customer.name,
         email: customer.email,
@@ -281,14 +271,10 @@ export async function POST(
       createdAt: new Date().toISOString(),
     }
 
-    // createIfNotExists prevents duplicate orders for the same session.
     const createdOrder = await adminClient.createIfNotExists(orderDocument)
 
-    // If another request already created this session's order, don't send
-    // duplicate emails or report a second successful submission.
-    if (
-      createdOrder.proofOfPayment?.asset?._ref !== asset._id
-    ) {
+    // Do not send duplicate emails if another request won the race.
+    if (createdOrder.proofOfPayment?.asset?._ref !== asset._id) {
       return NextResponse.json(
         { error: "This checkout has already been submitted. Please contact the store if you need help." },
         { status: 409 }
@@ -356,8 +342,7 @@ export async function POST(
     const isValidationError =
       message.includes("unavailable") ||
       message.includes("available") ||
-      message.includes("invalid") ||
-      message.includes("select")
+      message.includes("invalid")
 
     return NextResponse.json(
       { error: message },

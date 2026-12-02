@@ -93,9 +93,6 @@ export async function POST(req: Request) {
     const requested = items.map((item: any) => ({
       productId: typeof item?.productId === "string" ? item.productId : "",
       qty: Number(item?.qty),
-      selectedOptions: Array.isArray(item?.selectedOptions)
-        ? item.selectedOptions
-        : [],
     }))
 
     if (
@@ -176,7 +173,6 @@ export async function POST(req: Request) {
         qty: item.qty,
         image: product.image,
         slug: product.slug?.current || "",
-        selectedOptions: item.selectedOptions,
       }
     })
 

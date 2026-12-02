@@ -1,4 +1,6 @@
 
+import { getPublishedId } from "sanity";
+
 const product = {
   name: "product",
   title: "Product",
@@ -17,7 +19,60 @@ const product = {
       type: "slug",
       options: {
         source: "name",
-        maxLength: 96,
+        slugify: async (
+          input: string,
+          _schemaType: any,
+          context: any
+        ) => {
+          const client = context.getClient({
+            apiVersion: "2026-11-10",
+          });
+
+          const base =
+            input
+              .toLowerCase()
+              .trim()
+              .replace(/[^a-z0-9]+/g, "-")
+              .replace(/^-|-$/g, "")
+              .slice(0, 96) || "product";
+
+          const publishedId = context.document?._id
+            ? getPublishedId(context.document._id)
+            : null;
+
+          const isTaken = async (slug: string) => {
+            if (publishedId) {
+              return client.fetch(
+                `count(*[
+                  _type == "product" &&
+                  slug.current == $slug &&
+                  !sanity::versionOf($published)
+                ]) > 0`,
+                { slug, published: publishedId }
+              );
+            }
+
+            return client.fetch(
+              `count(*[
+                _type == "product" &&
+                slug.current == $slug
+              ]) > 0`,
+              { slug }
+            );
+          };
+
+          let candidate = base;
+          let suffix = 2;
+
+          while (await isTaken(candidate)) {
+            const ending = `-${suffix}`;
+            candidate =
+              base.slice(0, 96 - ending.length) + ending;
+            suffix++;
+          }
+
+          return candidate;
+        },
       },
       validation: (Rule: any) => Rule.required(),
     },

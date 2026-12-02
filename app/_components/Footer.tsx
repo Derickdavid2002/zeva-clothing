@@ -21,13 +21,14 @@ export default function Footer() {
       <div className="mx-auto max-w-[1400px] px-5 md:px-12">
         <div className="flex flex-col items-start justify-between gap-10 py-14 md:flex-row md:items-center md:py-16">
           <Link href="/" className="inline-block no-underline">
-            <Image
-              src="/logo.jpg"
-              alt="Zeva Collection"
-              width={220}
-              height={120}
-              className="h-auto w-[130px] object-contain md:w-[150px]"
-            />
+          <Image
+  src="/logo.jpg"
+  alt="Zeva Collection"
+  width={220}
+  height={120}
+  className="w-[130px] md:w-[150px] object-contain"
+  style={{ height: "auto" }}
+/>
           </Link>
 
           <nav aria-label="Footer" className="flex flex-wrap gap-x-8 gap-y-3">
