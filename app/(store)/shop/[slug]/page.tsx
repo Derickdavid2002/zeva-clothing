@@ -3,6 +3,7 @@ import { productBySlugQuery, allProductsQuery } from "../../../../lib/queries";
 import { Product } from "../../../types";
 import { notFound } from "next/navigation";
 import ProductDetail from "../_components/ProductDetail";
+import { Suspense } from "react";
 
 export const dynamicParams = true;
 
@@ -34,5 +35,7 @@ export default async function ProductPage({
 
   if (!product) return notFound();
 
-  return <ProductDetail product={product} />;
+  return  <Suspense fallback={null}>
+      <ProductDetail product={product} />
+    </Suspense>
 }
